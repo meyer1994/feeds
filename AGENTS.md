@@ -8,12 +8,12 @@ and Kick chat to the browser over SSE. See `README.md` for how it works.
 - `src/main/java/io/meyer1994/feeds/`: `App` (Twitch chat + Kick Pusher beans),
   `Twitch` and `Kick` (each owns a channel -> sink map and exposes
   `subscribe(channel)`),
-  `Routes` (pages + `/s/{channel}/events` SSE merging both services).
+  `Routes` (board at `/` + `/events` SSE merging all columns).
 - `src/main/java/io/meyer1994/feeds/models/`: `ChatMessage` (sealed),
   `ChatMessageTwitch`, `ChatMessageKick`, `Source` enum.
 - `src/main/resources/templates/`: `layout.html` (shared head + navbar
-  fragments), `index.html` (channel input, `/`), `feed.html` (live feed,
-  `/s/{channel}`, plus the `chat-message` fragment sent over SSE).
+  fragments), `index.html` (the board at `/`, plus the `chat-message` fragment sent
+  over SSE).
 
 ## Commands
 
@@ -22,7 +22,7 @@ mvn test                 # unit tests
 mvn verify               # tests + Spotless check (CI runs this)
 mvn spotless:apply       # format Java sources
 mvn spring-boot:run      # run on http://localhost:8080
-docker compose up --build  # app + postgres (trust auth)
+docker compose up --build  # app + postgres (trust auth) + jaeger (UI :16686)
 ```
 
 ## Development notes

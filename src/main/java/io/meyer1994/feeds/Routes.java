@@ -1,8 +1,12 @@
 package io.meyer1994.feeds;
 
+import io.meyer1994.feeds.models.Channel;
 import io.meyer1994.feeds.models.ChatMessage;
+import io.meyer1994.feeds.models.Source;
 import java.time.ZoneId;
 import java.time.format.DateTimeFormatter;
+import java.util.LinkedHashSet;
+import java.util.List;
 import java.util.Locale;
 import java.util.Set;
 import java.util.TreeSet;
@@ -14,7 +18,6 @@ import org.springframework.http.codec.ServerSentEvent;
 import org.springframework.stereotype.Controller;
 import org.springframework.ui.Model;
 import org.springframework.web.bind.annotation.GetMapping;
-import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.ResponseBody;
 import org.springframework.web.server.ResponseStatusException;
@@ -24,6 +27,7 @@ import reactor.core.publisher.Flux;
 
 @Controller
 public class Routes {
+  private static final int MAX_CHANNELS = 8;
   private static final Pattern CHANNEL = Pattern.compile("[a-z0-9_-]{1,50}");
   private static final DateTimeFormatter TIME =
       DateTimeFormatter.ofPattern("HH:mm:ss").withZone(ZoneId.systemDefault());
@@ -31,7 +35,8 @@ public class Routes {
   private final Twitch twitch;
   private final Kick kick;
   private final TemplateEngine templates;
-  private final Set<String> suggestions = new TreeSet<>();
+  private final Set<String> twitchSuggestions;
+  private final Set<String> kickSuggestions;
 
   public Routes(
       Twitch twitch,
@@ -42,51 +47,68 @@ public class Routes {
     this.twitch = twitch;
     this.kick = kick;
     this.templates = templates;
-    suggestions.addAll(twitchChannels);
-    suggestions.addAll(kickChannels);
+    this.twitchSuggestions = new TreeSet<>(twitchChannels);
+    this.kickSuggestions = new TreeSet<>(kickChannels);
   }
 
+  /**
+   * The board. Columns live in the query string (e.g. {@code /?twitch=xqc&kick=sxb}) and are built
+   * and edited client-side; the page then streams their chat from {@link #events}.
+   */
   @GetMapping(path = "/", produces = MediaType.TEXT_HTML_VALUE)
   public String index(Model model) {
-    model.addAttribute("channels", suggestions);
+    model.addAttribute("max", MAX_CHANNELS);
+    model.addAttribute("twitchSuggestions", twitchSuggestions);
+    model.addAttribute("kickSuggestions", kickSuggestions);
     return "index";
   }
 
-  @GetMapping(path = "/s", produces = MediaType.TEXT_HTML_VALUE)
-  public String selectChannel(@RequestParam(name = "channel", required = false) String channel) {
-    if (channel == null || channel.isBlank()) {
-      return "redirect:/";
-    }
-    return "redirect:/s/" + normalize(channel);
-  }
-
-  @GetMapping(path = "/s/{channel}", produces = MediaType.TEXT_HTML_VALUE)
-  public String feed(@PathVariable("channel") String channel, Model model) {
-    model.addAttribute("channel", normalize(channel));
-    return "feed";
-  }
-
-  /** Merges Twitch and Kick chat for the channel and sends each message as an HTML SSE event. */
+  /**
+   * One SSE stream for every column on the board (browsers cap connections per host). Each event is
+   * named after its channel's {@link Channel#id()} so the page can route it to the right column.
+   */
   @ResponseBody
-  @GetMapping(path = "/s/{channel}/events", produces = MediaType.TEXT_EVENT_STREAM_VALUE)
-  public Flux<ServerSentEvent<String>> events(@PathVariable("channel") String channel) {
-    String key = normalize(channel);
-    return Flux.merge(twitch.subscribe(key), kick.subscribe(key)).map(this::toEvent);
+  @GetMapping(path = "/events", produces = MediaType.TEXT_EVENT_STREAM_VALUE)
+  public Flux<ServerSentEvent<String>> events(
+      @RequestParam(name = "twitch", defaultValue = "") List<String> twitchChannels,
+      @RequestParam(name = "kick", defaultValue = "") List<String> kickChannels) {
+    Set<Channel> channels = new LinkedHashSet<>();
+    twitchChannels.forEach(name -> channels.add(new Channel(Source.TWITCH, normalize(name))));
+    kickChannels.forEach(name -> channels.add(new Channel(Source.KICK, normalize(name))));
+    if (channels.size() > MAX_CHANNELS) {
+      throw new ResponseStatusException(
+          HttpStatus.BAD_REQUEST, "At most " + MAX_CHANNELS + " channels");
+    }
+
+    List<Flux<ServerSentEvent<String>>> streams =
+        channels.stream()
+            .map(channel -> subscribe(channel).map(message -> toEvent(channel, message)))
+            .toList();
+    return Flux.merge(streams);
   }
 
-  private ServerSentEvent<String> toEvent(ChatMessage message) {
+  private Flux<ChatMessage> subscribe(Channel channel) {
+    return switch (channel.source()) {
+      case TWITCH -> twitch.subscribe(channel.name());
+      case KICK -> kick.subscribe(channel.name());
+    };
+  }
+
+  private ServerSentEvent<String> toEvent(Channel channel, ChatMessage message) {
     Context context = new Context(Locale.ROOT);
     context.setVariable("m", message);
     context.setVariable("time", TIME.format(message.timestamp()));
-    String html = templates.process("feed", Set.of("chat-message"), context).strip();
-    String id = message.source().name().toLowerCase(Locale.ROOT) + ":" + message.id();
-    return ServerSentEvent.builder(html).id(id).build();
+    String html = templates.process("index", Set.of("chat-message"), context).strip();
+    return ServerSentEvent.builder(html)
+        .event(channel.id())
+        .id(channel.id() + ":" + message.id())
+        .build();
   }
 
   private static String normalize(String channel) {
     String key = channel.trim().toLowerCase(Locale.ROOT);
     if (!CHANNEL.matcher(key).matches()) {
-      throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Invalid channel name");
+      throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Invalid channel name: " + key);
     }
     return key;
   }

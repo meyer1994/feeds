@@ -53,13 +53,13 @@
 </head>
 
 <body>
-  <!-- Shared navbar: channel is optional; when present, shows the live channel badges -->
-  <div th:fragment="navbar(channel)" class="navbar bg-base-200 shadow flex justify-between">
+  <!-- Shared navbar; the page script shows #navbar-status and sets #navbar-label -->
+  <div th:fragment="navbar" class="navbar bg-base-200 shadow flex justify-between">
     <a class="btn btn-ghost text-xl font-bold" th:href="@{/}">LIVE_CHAT</a>
 
-    <div th:if="${channel != null}" class="flex items-center gap-4">
+    <div id="navbar-status" class="flex items-center gap-4" hidden>
       <span class="badge badge-success">ONLINE</span>
-      <span class="badge badge-outline" th:text="|CH: ${channel}|">CH: channel</span>
+      <span id="navbar-label" class="badge badge-outline"></span>
     </div>
   </div>
 </body>

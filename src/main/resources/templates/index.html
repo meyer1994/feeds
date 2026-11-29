@@ -1,33 +1,177 @@
 <!doctype html>
 <html lang="en" data-theme="livechat" xmlns:th="http://www.thymeleaf.org">
 
-<head th:replace="~{layout :: head('LIVE_CHAT', 'Live chat streams for Twitch and Kick channels.')}"></head>
+<head th:replace="~{layout :: head('LIVE_CHAT', 'Live Twitch and Kick streams and chat, side by side.')}"></head>
 
 <body class="bg-base-100 flex flex-col gap-2 h-dvh overflow-hidden">
-  <div th:replace="~{layout :: navbar(null)}"></div>
+  <style>
+    /* highlight the selected platform; plain CSS because daisyUI's .btn would override utilities */
+    .platform-twitch:has(:checked) { background: var(--color-primary); color: var(--color-primary-content); }
+    .platform-kick:has(:checked) { background: var(--color-secondary); color: var(--color-secondary-content); }
+    .join-item:has(:focus-visible) { outline: 2px solid currentColor; outline-offset: 2px; }
+  </style>
 
-  <main class="flex-1 min-h-0 w-full flex flex-col items-center">
-    <section class="card bg-base-200 shadow my-auto">
-      <div class="card-body items-center text-center">
-        <h1 class="card-title text-2xl">Choose a channel</h1>
+  <div th:replace="~{layout :: navbar}"></div>
 
-        <p class="text-base-content/70">Type a channel login. Suggestions are optional.</p>
-        <form class="flex flex-col gap-3 w-full" method="get" th:action="@{/s}">
-          <fieldset class="fieldset w-full text-left">
-            <legend class="fieldset-legend">Channel</legend>
-            <input class="input w-full" type="text" name="channel" list="channel-suggestions"
-              placeholder="e.g. xqc" required autocomplete="off" spellcheck="false">
+  <!-- the board: columns are added before the "add column" card; scrolls sideways -->
+  <main id="board" class="flex-1 min-h-0 flex gap-2 px-2 pb-2 overflow-x-auto" th:data-max="${max}">
+    <section id="add-column" class="card bg-base-200/50 border border-dashed border-base-300 w-80 shrink-0 self-start">
+      <form class="card-body p-4 gap-3">
+        <h2 class="card-title text-base">Add column</h2>
+        <p id="column-count" class="text-xs text-base-content/60"></p>
 
-            <datalist id="channel-suggestions">
-              <option th:each="channelOption : ${channels}" th:value="${channelOption}"></option>
-            </datalist>
-          </fieldset>
+        <!-- platform: radio buttons styled as a joined button group -->
+        <div class="join w-full" role="radiogroup" aria-label="Platform">
+          <label class="join-item btn flex-1 gap-2 platform-twitch">
+            <input class="sr-only" type="radio" name="platform" value="twitch" checked>
+            <svg class="size-4" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
+              <path d="M11.571 4.714h1.715v5.143H11.57zm4.715 0H18v5.143h-1.714zM6 0L1.714 4.286v15.428h5.143V24l4.286-4.286h3.428L22.286 12V0zm14.571 11.143l-3.428 3.428h-3.429l-3 3v-3H6.857V1.714h13.714Z" />
+            </svg>
+            Twitch
+          </label>
+          <label class="join-item btn flex-1 gap-2 platform-kick">
+            <input class="sr-only" type="radio" name="platform" value="kick">
+            <svg class="size-4" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
+              <path d="M1.333 0h8v5.333H12V2.667h2.667V0h8v8H20v2.667h-2.667v2.666H20V16h2.667v8h-8v-2.667H12v-2.666H9.333V24h-8Z" />
+            </svg>
+            Kick
+          </label>
+        </div>
+        <input class="input w-full" type="text" name="channel" list="channel-suggestions"
+          placeholder="channel, e.g. xqc" required autocomplete="off" spellcheck="false"
+          pattern="\s*[A-Za-z0-9_\-]{1,50}\s*" title="Letters, numbers, _ and - only">
+        <datalist id="channel-suggestions">
+          <option th:each="s : ${twitchSuggestions}" th:value="${s}" label="Twitch"></option>
+          <option th:each="s : ${kickSuggestions}" th:value="${s}" label="Kick"></option>
+        </datalist>
 
-          <button class="btn btn-primary" type="submit">START_FEED</button>
-        </form>
-      </div>
+        <button class="btn btn-primary" type="submit">ADD</button>
+      </form>
     </section>
   </main>
+
+  <!-- one column: platform badge, name, remove button, player, then that channel's chat -->
+  <template id="column-template">
+    <section class="card bg-base-200 shadow flex flex-col min-h-0 w-96 shrink-0">
+      <div class="card-body p-3 gap-3 flex flex-col flex-1 min-h-0">
+        <div class="flex items-center gap-2">
+          <span data-badge class="badge badge-xs font-bold"></span>
+          <h2 data-name class="font-bold truncate flex-1"></h2>
+          <button data-remove type="button" class="btn btn-ghost btn-xs btn-square"
+            aria-label="Remove column">✕</button>
+        </div>
+        <iframe data-player class="w-full aspect-video rounded-box shrink-0"
+          allow="autoplay; fullscreen; picture-in-picture" allowfullscreen></iframe>
+        <!-- newest first, last 100 shown -->
+        <div data-chat
+          class="flex flex-col gap-4 flex-1 min-h-0 overflow-y-auto overscroll-contain [scrollbar-gutter:stable]"></div>
+      </div>
+    </section>
+  </template>
+
+  <script>
+    // Board state lives in the URL (?twitch=xqc&kick=sxb, in column order) so boards can be shared.
+    // Adding/removing columns edits the DOM in place, so the other columns' players keep playing.
+    const board = document.getElementById("board");
+    const addColumn = document.getElementById("add-column");
+    const form = addColumn.querySelector("form");
+    const template = document.getElementById("column-template");
+    const MAX = Number(board.dataset.max);
+    const NAME = /^[a-z0-9_-]{1,50}$/;
+    const LABELS = { twitch: "Twitch", kick: "Kick" };
+
+    const columns = new Map(); // id -> { source, name, element, chat }
+    let events = null;
+
+    const idOf = (source, name) => `${source}-${name}`;
+
+    function playerUrl(source, name) {
+      if (source === "twitch") {
+        // Twitch's player only loads when "parent" matches this page's hostname.
+        const q = new URLSearchParams({ channel: name, parent: location.hostname, muted: "true" });
+        return `https://player.twitch.tv/?${q}`;
+      }
+      return `https://player.kick.com/${encodeURIComponent(name)}?muted=true`;
+    }
+
+    function add(source, name) {
+      name = name.trim().toLowerCase();
+      const id = idOf(source, name);
+      if (!LABELS[source] || !NAME.test(name) || columns.has(id) || columns.size >= MAX) return false;
+
+      const element = template.content.firstElementChild.cloneNode(true);
+      const badge = element.querySelector("[data-badge]");
+      badge.textContent = LABELS[source];
+      badge.classList.add(source === "twitch" ? "badge-primary" : "badge-secondary");
+      element.querySelector("[data-name]").textContent = name;
+      const player = element.querySelector("[data-player]");
+      player.title = `${LABELS[source]} player: ${name}`;
+      player.src = playerUrl(source, name);
+      element.querySelector("[data-remove]").addEventListener("click", () => remove(id));
+
+      board.insertBefore(element, addColumn);
+      columns.set(id, { source, name, element, chat: element.querySelector("[data-chat]") });
+      return true;
+    }
+
+    function remove(id) {
+      columns.get(id)?.element.remove();
+      columns.delete(id);
+      update();
+    }
+
+    // Sync URL, counters and the single SSE connection with the current columns.
+    function update() {
+      const query = [...columns.values()].map((c) => `${c.source}=${c.name}`).join("&");
+      history.replaceState(null, "", query ? `/?${query}` : "/");
+
+      const n = columns.size;
+      addColumn.hidden = n >= MAX;
+      document.getElementById("column-count").textContent = `${n} of ${MAX} columns`;
+      document.getElementById("navbar-status").hidden = n === 0;
+      document.getElementById("navbar-label").textContent = `${n} ${n === 1 ? "CHANNEL" : "CHANNELS"}`;
+      document.title = n ? `LIVE_CHAT // ${[...columns.values()].map((c) => c.name).join(", ")}` : "LIVE_CHAT";
+
+      // One SSE connection for the whole board (browsers cap connections per host). Reconnecting
+      // replays each channel's last 100 messages, so the lists are cleared first.
+      events?.close();
+      events = null;
+      if (!n) return;
+      events = new EventSource(`/events?${query}`);
+      for (const [id, column] of columns) {
+        column.chat.replaceChildren();
+        events.addEventListener(id, (e) => {
+          column.chat.insertAdjacentHTML("afterbegin", e.data);
+          if (column.chat.children.length > 100) column.chat.lastElementChild.remove();
+        });
+      }
+    }
+
+    form.addEventListener("submit", (e) => {
+      e.preventDefault();
+      if (add(form.platform.value, form.channel.value)) {
+        form.channel.value = "";
+        update();
+      }
+    });
+
+    for (const [key, value] of new URLSearchParams(location.search)) {
+      for (const name of value.split(",")) add(key, name);
+    }
+    update();
+    if (!columns.size) form.channel.focus();
+  </script>
+
+  <div th:remove="all">
+    <!-- One chat message, rendered by Routes for each SSE event -->
+    <div th:fragment="chat-message" th:title="${m.timestamp}" class="flex flex-col gap-1 w-full shrink-0">
+      <div class="flex items-center gap-2 text-xs">
+        <span class="font-semibold text-sm" th:text="|@${m.username}|"></span>
+        <time class="text-base-content/50" th:datetime="${m.timestamp}" th:text="${time}">00:00:00</time>
+      </div>
+      <p class="text-sm break-words" th:text="${m.text}">Message</p>
+    </div>
+  </div>
 </body>
 
 </html>

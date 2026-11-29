@@ -32,6 +32,12 @@
       <artifactId>spring-boot-starter-thymeleaf</artifactId>
     </dependency>
 
+    <!-- Tracing: Micrometer Tracing + OpenTelemetry bridge, OTLP export -->
+    <dependency>
+      <groupId>org.springframework.boot</groupId>
+      <artifactId>spring-boot-starter-opentelemetry</artifactId>
+    </dependency>
+
     <!-- Twitch chat -->
     <dependency>
       <groupId>com.github.twitch4j</groupId>
