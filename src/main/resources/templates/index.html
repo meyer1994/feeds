@@ -83,7 +83,7 @@
     const columns = new Map(); // id -> { source, name, element, chat }
     let events = null;
 
-    const idOf = (source, name) => `${source}-${name}`;
+    const idOf = (source, name) => `${source}:${name}`;
 
     function playerUrl(source, name) {
       if (source === "twitch") {

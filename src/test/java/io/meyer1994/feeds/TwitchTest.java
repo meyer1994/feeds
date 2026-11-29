@@ -18,7 +18,7 @@ class TwitchTest {
     EventManager events = new EventManager();
     events.autoDiscovery();
     when(chat.getEventManager()).thenReturn(events);
-    Twitch twitch = new Twitch(chat);
+    Twitch twitch = new Twitch(chat, mock(ChatStore.class));
 
     var first = twitch.subscribe("cellbit").subscribe();
     var second = twitch.subscribe("cellbit").subscribe();

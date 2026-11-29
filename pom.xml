@@ -38,6 +38,17 @@
       <artifactId>spring-boot-starter-opentelemetry</artifactId>
     </dependency>
 
+    <!-- Postgres via R2DBC (non-blocking) -->
+    <dependency>
+      <groupId>org.springframework.boot</groupId>
+      <artifactId>spring-boot-starter-r2dbc</artifactId>
+    </dependency>
+    <dependency>
+      <groupId>org.postgresql</groupId>
+      <artifactId>r2dbc-postgresql</artifactId>
+      <scope>runtime</scope>
+    </dependency>
+
     <!-- Twitch chat -->
     <dependency>
       <groupId>com.github.twitch4j</groupId>

@@ -99,10 +99,7 @@ public class Routes {
     context.setVariable("m", message);
     context.setVariable("time", TIME.format(message.timestamp()));
     String html = templates.process("index", Set.of("chat-message"), context).strip();
-    return ServerSentEvent.builder(html)
-        .event(channel.id())
-        .id(channel.id() + ":" + message.id())
-        .build();
+    return ServerSentEvent.builder(html).event(channel.id()).id(message.id()).build();
   }
 
   private static String normalize(String channel) {

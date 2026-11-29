@@ -22,10 +22,12 @@ public class Twitch {
   private static final int HISTORY = 100;
 
   private final ITwitchChat chat;
+  private final ChatStore store;
   private final Map<String, Sinks.Many<ChatMessage>> channels = new ConcurrentHashMap<>();
 
-  public Twitch(ITwitchChat chat) {
+  public Twitch(ITwitchChat chat, ChatStore store) {
     this.chat = chat;
+    this.store = store;
     chat.getEventManager().onEvent(ChannelMessageEvent.class, this::onMessage);
   }
 
@@ -61,12 +63,13 @@ public class Twitch {
       return;
     }
     sink.tryEmitNext(
-        new ChatMessageTwitch(
-            channel,
-            event.getMessageEvent().getMessageId().orElse(null),
-            event.getUser().getId(),
-            event.getUser().getName(),
-            event.getMessage(),
-            event.getFiredAtInstant()));
+        store.save(
+            new ChatMessageTwitch(
+                channel,
+                event.getMessageEvent().getMessageId().map(id -> "twitch:" + id).orElse(null),
+                event.getUser().getId(),
+                event.getUser().getName(),
+                event.getMessage(),
+                event.getFiredAtInstant())));
   }
 }

@@ -30,9 +30,22 @@ read anonymously, and Kick chat comes from Kick's public Pusher WebSocket.
   without reloading, and the URL (`?twitch=xqc&kick=sxb`) is kept in sync, so
   boards can be bookmarked.
 - `/events` merges the subscriptions for every column into one SSE stream. Each
-  event is named after its column (`twitch-xqc`), and a small `EventSource`
+  event is named after its column (`twitch:xqc`), and a small `EventSource`
   script routes it to the right list. When the columns change, the page
   reconnects, and each channel's last-100 replay refills its list.
+
+## Storage
+
+`ChatStore` saves every message to the Postgres table `chat_message`
+(`schema.sql`), once per message rather than once per viewer. `Twitch` and
+`Kick` call `store.save(message)`, which inserts through R2DBC in the
+background and returns the message, which is then emitted to viewers. If the
+database is down, the error is logged and chat keeps streaming. Duplicates are
+skipped with `ON CONFLICT (source, message_id) DO NOTHING`.
+
+```sh
+docker compose up -d postgres   # trust auth, localhost:5432
+```
 
 ## Tracing
 

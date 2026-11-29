@@ -37,13 +37,15 @@ public class Kick {
   private static final String CHAT_MESSAGE_EVENT = "App\\Events\\ChatMessageEvent";
 
   private final Pusher pusher;
+  private final ChatStore store;
   private final HttpClient http = HttpClient.newHttpClient();
   private final ObjectMapper mapper = new ObjectMapper();
   private final Map<String, Sinks.Many<ChatMessage>> channels = new ConcurrentHashMap<>();
   private final Map<String, CompletableFuture<String>> pusherChannels = new ConcurrentHashMap<>();
 
-  public Kick(Pusher pusher) {
+  public Kick(Pusher pusher, ChatStore store) {
     this.pusher = pusher;
+    this.store = store;
   }
 
   public Flux<ChatMessage> subscribe(String channel) {
@@ -80,7 +82,8 @@ public class Kick {
           if (current != sink || current.currentSubscriberCount() > 0) {
             return current;
           }
-          // Runs once the lookup finishes, so a still-pending subscribe is undone as well.
+          // Runs once the lookup finishes, so a still-pending subscribe is undone as
+          // well.
           pusherChannels
               .remove(channel)
               .thenAccept(
@@ -96,14 +99,15 @@ public class Kick {
     try {
       Message message = mapper.readValue(data, Message.class);
       sink.tryEmitNext(
-          new ChatMessageKick(
-              channel,
-              message.chatroomId(),
-              message.id(),
-              message.sender().id(),
-              message.sender().username(),
-              message.content(),
-              timestamp(message.createdAt())));
+          store.save(
+              new ChatMessageKick(
+                  channel,
+                  message.chatroomId(),
+                  "kick:" + message.id(),
+                  message.sender().id(),
+                  message.sender().username(),
+                  message.content(),
+                  timestamp(message.createdAt()))));
     } catch (IOException | RuntimeException e) {
       LOG.warn("Could not parse Kick message for {}: {}", channel, e.toString());
     }
@@ -123,8 +127,8 @@ public class Kick {
         .thenApply(
             response -> {
               if (response.statusCode() != 200) {
-                var msg =
-                    String.format("Kick chatroom lookup returned HTTP %d", response.statusCode());
+                var status = response.statusCode();
+                var msg = String.format("Kick chatroom lookup returned HTTP %d", status);
                 throw new IllegalStateException(msg);
               }
 

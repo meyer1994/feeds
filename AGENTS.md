@@ -8,7 +8,8 @@ and Kick chat to the browser over SSE. See `README.md` for how it works.
 - `src/main/java/io/meyer1994/feeds/`: `App` (Twitch chat + Kick Pusher beans),
   `Twitch` and `Kick` (each owns a channel -> sink map and exposes
   `subscribe(channel)`),
-  `Routes` (board at `/` + `/events` SSE merging all columns).
+  `ChatStore` (saves each message to Postgres via R2DBC,
+  non-blocking), `Routes` (board at `/` + `/events` SSE merging all columns).
 - `src/main/java/io/meyer1994/feeds/models/`: `ChatMessage` (sealed),
   `ChatMessageTwitch`, `ChatMessageKick`, `Source` enum.
 - `src/main/resources/templates/`: `layout.html` (shared head + navbar
