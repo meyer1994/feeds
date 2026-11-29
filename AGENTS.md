@@ -2,118 +2,30 @@
 
 ## Project overview
 
-This is an Apache Camel Twitch component built with Maven and Java 21.
+A single-module Spring Boot 4 (WebFlux) app on Java 21 that streams live Twitch
+and Kick chat to the browser over SSE. See `README.md` for how it works.
 
-- `lib/` contains the reusable `io.meyer1994:camel-twitch` library.
-- `example/` contains the standalone `io.meyer1994:camel-twitch-example` chat listener.
-- The root `pom.xml` is the Maven parent and reactor for both modules.
+- `src/main/java/io/meyer1994/feeds/`: `App` (Twitch chat + Kick Pusher beans),
+  `Twitch` and `Kick` services, `SharedChannels` (ref-counted per-channel flux),
+  `Routes` (pages; `/c/{channel}` streams via Thymeleaf data-driven mode).
+- `src/main/java/io/meyer1994/feeds/models/`: `ChatMessage` (sealed),
+  `ChatMessageTwitch`, `ChatMessageKick`, `Source` enum.
+- `src/main/resources/templates/index.html`: landing page and streamed feed.
 
-## Build commands from the repository root
-
-Run these commands from the repository root:
-
-```sh
-# Clean all build output
-mvn clean
-
-# Compile all modules
-mvn compile
-
-# Run all tests
-mvn test
-
-# Package all modules
-mvn package
-
-# Install the library and example artifacts in the local Maven repository
-mvn install
-```
-
-Target a module while also building its reactor dependencies with `-am`:
+## Commands
 
 ```sh
-# Build and install only lib and its required projects
-mvn -pl lib -am install
-
-# Build and install example plus lib
-mvn -pl example -am install
-
-# Run tests for lib
-mvn -pl lib -am test
-
-# Run tests for example
-mvn -pl example -am test
+mvn test                 # unit tests
+mvn verify               # tests + Spotless check (CI runs this)
+mvn spotless:apply       # format Java sources
+mvn spring-boot:run      # run on http://localhost:8080
+docker compose up --build  # app + postgres (trust auth)
 ```
-
-Useful lifecycle combinations include `clean compile`, `clean test`,
-`clean package`, and `clean install`, for example:
-
-```sh
-mvn clean install
-mvn -pl lib -am clean package
-mvn -pl example -am clean package
-```
-
-## `lib` module
-
-The library is the `camel-twitch` JAR. From `lib/`, use:
-
-```sh
-mvn clean
-mvn compile
-mvn test
-mvn package
-mvn install
-```
-
-The library build also generates Camel component metadata during the Maven
-build. Prefer the root command `mvn -pl lib -am <phase>` when working from a
-fresh checkout so Maven can resolve the parent and reactor context together.
-
-### How the library works
-
-`TwitchComponent` creates `TwitchEndpoint` instances for `twitch:` URIs.
-Each endpoint creates a consumer for one Twitch channel login. Consumers
-register a `TwitchHandler` with the configured Twitch4J chat client and convert
-`ChannelMessageEvent` instances into Camel exchanges with Twitch headers.
-Stopping a consumer disposes its event subscription and leaves the channel.
-
-## `example` module
-
-The example depends on the library. From a fresh checkout, build it together
-with `lib` from the repository root:
-
-```sh
-mvn -pl example -am clean install
-```
-
-From `example/`, the standard Maven lifecycle commands are:
-
-```sh
-mvn clean
-mvn compile
-mvn test
-mvn package
-mvn install
-```
-
-After installing the modules, run the anonymous Spring Boot example:
-
-```sh
-mvn -pl example spring-boot:run
-```
-
-The example requires no Twitch credentials. Open
-`http://localhost:8080/?channel=cellbit` to stream that channel's messages in
-the browser. The page connects to `/events?channel=cellbit`; each SSE
-connection owns a dynamic Camel route that is removed when the connection
-closes.
 
 ## Development notes
 
-- Use Java 21 or newer; the parent POM sets `maven.compiler.release` to `21`.
-- Keep generated files under `lib/src/generated/` consistent with the source
-  and Maven component metadata generation.
+- Use Java 21 or newer.
+- Run `mvn spotless:apply` before committing; `verify` fails on formatting.
 - Check the existing working tree before editing; preserve unrelated user
   changes.
 

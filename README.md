@@ -1,94 +1,31 @@
-# Camel Twitch and Kick Components
+# Feeds
 
-[![build](https://github.com/meyer1994/camel-discord/actions/workflows/build.yml/badge.svg)](https://github.com/meyer1994/camel-discord/actions/workflows/build.yml)
+A Spring Boot WebFlux app that streams live Twitch and Kick chat for a channel
+to the browser over Server-Sent Events.
 
-Apache Camel consumer components for Twitch and Kick chat. Twitch uses
-[Twitch4J](https://twitch4j.github.io/); Kick uses Java's built-in HTTP and
-WebSocket clients.
-
-## Requirements
-
-- Java 21 or newer
-- Apache Camel 4.x
-- Maven
-
-## Project layout
-
-- `lib/` contains the reusable `io.meyer1994:camel-twitch` artifact with the
-  `twitch:` and `kick:` components.
-- `example/` contains a Spring Boot web example that streams Twitch chat to a
-  browser.
-
-## Build
+## Run
 
 ```sh
-mvn clean install
+mvn spring-boot:run
+# or
+docker compose up --build
 ```
 
-## Twitch usage
+Open `http://localhost:8080/c/xqc`. No credentials are needed: Twitch chat is
+read anonymously, and Kick chat comes from Kick's public Pusher WebSocket.
 
-Create a Twitch4J chat client and bind it to the Camel registry:
+## How it works
 
-```java
-ITwitchChat client = TwitchChatBuilder.builder()
-        .withAutoJoinOwnChannel(false)
-        .build();
-
-main.bind("client", client);
-```
-
-The endpoint path is the Twitch channel login:
-
-```java
-from("twitch:twitch")
-    .log("${body.user.name}: ${body.message}");
-```
-
-Each exchange body is a Twitch4J `ChannelMessageEvent`. The component also
-provides channel, user, and message IDs through `x-camel-twitch-*` headers.
-
-The first version is consumer-only and supports anonymous read-only chat.
-Authentication, sending messages, Helix, and EventSub are outside its scope.
-
-## Kick usage
-
-The Kick component is anonymous, consumer-only, and currently supports chat
-messages:
-
-```java
-from("kick:xqc")
-    .log("${body.sender.username}: ${body.content}");
-```
-
-The body is a `KickChatMessage` record containing the message ID, chatroom ID,
-content, type, creation timestamp, and `KickChatSender`.
-
-The component normally resolves the chatroom ID from the channel slug through
-Kick's internal `/api/v2` endpoint. Kick may block that lookup with Cloudflare;
-in that case, supply the numeric chatroom ID directly:
-
-```java
-from("kick:xqc?chatroomId=668")
-    .log("${header.x-camel-kick-user-name}: ${body.content}");
-```
-
-Kick message metadata is also available through `x-camel-kick-*` headers for
-the channel, chatroom, user, message, and event type.
-
-The Kick Pusher WebSocket and `/api/v2` endpoints are undocumented internal
-interfaces and may change without notice. This component does not implement
-Kick authentication, outbound chat, or official webhook subscriptions.
-
-## Run the example
-
-No token or environment variable is required:
-
-```sh
-mvn -pl example -am clean install
-mvn -pl example spring-boot:run
-```
-
-Open `http://localhost:8080/?channel=cellbit`, replacing `cellbit` with the
-channel login you want to watch. The page opens an SSE connection to
-`/events?channel=cellbit`. Each browser connection creates a Camel
-`from("twitch:cellbit")` route, and disconnecting removes that route.
+- `Twitch` and `Kick` each expose `stream(channel)`, which returns a shared
+  `Flux<ChatMessage>` (`publish().refCount()` via `SharedChannels`).
+- The first subscriber joins the Twitch channel or subscribes to the Kick
+  chatroom. Later subscribers share that upstream. When the last one
+  disconnects, the app leaves the channel or unsubscribes.
+- `Twitch` emits `ChatMessageTwitch`, and `Kick` emits `ChatMessageKick`. Both
+  implement the sealed `models.ChatMessage` interface, with `models.Source` as
+  the platform enum.
+- `Routes` merges both into a single `Flux<ChatMessage>` and passes it to the
+  `/c/{channel}` page as a Thymeleaf `ReactiveDataDriverContextVariable`.
+  Thymeleaf streams the page and flushes each message to the browser as it
+  arrives, with no JavaScript. CSS shows the newest message first and only the
+  last 100.
