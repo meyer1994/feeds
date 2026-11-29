@@ -20,6 +20,8 @@
   <properties>
     <java.version>21</java.version>
     <twitch4j.version>1.26.0</twitch4j.version>
+    <otel.agent.version>2.34.0</otel.agent.version>
+    <otel.agent.path>${project.build.directory}/opentelemetry-javaagent.jar</otel.agent.path>
   </properties>
 
   <dependencies>
@@ -30,12 +32,6 @@
     <dependency>
       <groupId>org.springframework.boot</groupId>
       <artifactId>spring-boot-starter-thymeleaf</artifactId>
-    </dependency>
-
-    <!-- Tracing: Micrometer Tracing + OpenTelemetry bridge, OTLP export -->
-    <dependency>
-      <groupId>org.springframework.boot</groupId>
-      <artifactId>spring-boot-starter-opentelemetry</artifactId>
     </dependency>
 
     <!-- Postgres via R2DBC (non-blocking) -->
@@ -88,6 +84,36 @@
       <plugin>
         <groupId>org.springframework.boot</groupId>
         <artifactId>spring-boot-maven-plugin</artifactId>
+        <!-- mvn spring-boot:run starts with the OpenTelemetry agent, configured by application.properties -->
+        <configuration>
+          <jvmArguments>-javaagent:${otel.agent.path} -Dotel.javaagent.configuration-file=${project.basedir}/src/main/resources/application.properties</jvmArguments>
+        </configuration>
+      </plugin>
+
+      <!-- Copies the OpenTelemetry Java agent to target/opentelemetry-javaagent.jar -->
+      <plugin>
+        <groupId>org.apache.maven.plugins</groupId>
+        <artifactId>maven-dependency-plugin</artifactId>
+        <executions>
+          <execution>
+            <id>copy-otel-agent</id>
+            <phase>generate-resources</phase>
+            <goals>
+              <goal>copy</goal>
+            </goals>
+            <configuration>
+              <artifactItems>
+                <artifactItem>
+                  <groupId>io.opentelemetry.javaagent</groupId>
+                  <artifactId>opentelemetry-javaagent</artifactId>
+                  <version>${otel.agent.version}</version>
+                  <outputDirectory>${project.build.directory}</outputDirectory>
+                  <destFileName>opentelemetry-javaagent.jar</destFileName>
+                </artifactItem>
+              </artifactItems>
+            </configuration>
+          </execution>
+        </executions>
       </plugin>
 
       <plugin>

@@ -49,6 +49,15 @@ docker compose up -d postgres   # trust auth, localhost:5432
 
 ## Tracing
 
-Traces are exported over OTLP to Jaeger (`docker compose up -d jaeger`), UI at
-http://localhost:16686. Override the endpoint with `OTLP_TRACING_ENDPOINT`
-(default `http://localhost:4318/v1/traces`).
+Tracing is zero-code: the Docker image runs the
+[OpenTelemetry Java agent](https://opentelemetry.io/docs/zero-code/java/agent/),
+which auto-instruments Netty/WebFlux, Reactor, R2DBC and HTTP clients and exports
+to Jaeger (UI at http://localhost:16686). Configure it with `OTEL_*` env vars
+(`otel.*` keys in `application.properties`, which the agent reads via `otel.javaagent.configuration-file`; `OTEL_*` env vars override them). Maven copies the agent to `target/opentelemetry-javaagent.jar`, and
+`mvn spring-boot:run` starts with it attached (exporting to `localhost:4318`).
+
+Per-flow spans come from config, not code:
+(`otel.instrumentation.methods.include` in `application.properties`) wraps `Twitch`/`Kick` `subscribe` and
+`onMessage` and `ChatStore.insert` in spans; for methods returning `Mono`/`Flux`
+the span lasts until the flow completes. Each chat message is one trace:
+`*.onMessage > ChatStore.insert > INSERT`.
