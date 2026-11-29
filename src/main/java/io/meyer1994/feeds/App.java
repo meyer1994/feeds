@@ -8,6 +8,7 @@ import com.pusher.client.connection.ConnectionEventListener;
 import com.pusher.client.connection.ConnectionStateChange;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
+import org.springframework.beans.factory.annotation.Value;
 import org.springframework.boot.SpringApplication;
 import org.springframework.boot.autoconfigure.SpringBootApplication;
 import org.springframework.context.annotation.Bean;
@@ -28,11 +29,10 @@ public class App {
 
   /** Kick's public Pusher WebSocket connection shared by all channels. */
   @Bean(destroyMethod = "disconnect")
-  Pusher pusher() {
-    Pusher pusher =
-        new Pusher(
-            "32cbd69e4b950bf97679",
-            new PusherOptions().setHost("ws-us2.pusher.com").setUseTLS(true));
+  Pusher pusher(
+      @Value("${app.kick.pusher.key}") String key,
+      @Value("${app.kick.pusher.cluster}") String cluster) {
+    Pusher pusher = new Pusher(key, new PusherOptions().setCluster(cluster).setUseTLS(true));
     pusher.connect(
         new ConnectionEventListener() {
           @Override

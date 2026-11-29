@@ -1,0 +1,67 @@
+<!doctype html>
+<html lang="en" xmlns:th="http://www.thymeleaf.org">
+
+<!-- Shared page head: pass a title and a description -->
+<head th:fragment="head(title, description)">
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title th:text="${title}">LIVE_CHAT</title>
+  <meta name="description" th:content="${description}">
+
+  <link href="https://cdn.jsdelivr.net/npm/daisyui@5" rel="stylesheet" type="text/css">
+  <script src="https://cdn.jsdelivr.net/npm/@tailwindcss/browser@4"></script>
+  <style>
+    [data-theme="livechat"] {
+      color-scheme: dark;
+
+      --color-base-100: oklch(15% 0 0);
+      --color-base-200: oklch(20% 0 0);
+      --color-base-300: oklch(25% 0 0);
+      --color-base-content: oklch(92% 0 0);
+
+      --color-primary: oklch(75% 0.09 300);
+      --color-primary-content: oklch(20% 0 0);
+      --color-secondary: oklch(78% 0.09 150);
+      --color-secondary-content: oklch(15% 0 0);
+      --color-accent: oklch(80% 0.09 250);
+      --color-accent-content: oklch(15% 0 0);
+
+      --color-neutral: oklch(40% 0 0);
+      --color-neutral-content: oklch(92% 0 0);
+
+      --color-info: oklch(80% 0.07 250);
+      --color-info-content: oklch(15% 0 0);
+      --color-success: oklch(80% 0.08 145);
+      --color-success-content: oklch(20% 0 0);
+      --color-warning: oklch(82% 0.07 80);
+      --color-warning-content: oklch(15% 0 0);
+      --color-error: oklch(72% 0.09 25);
+      --color-error-content: oklch(20% 0 0);
+
+      --radius-selector: 0.25rem;
+      --radius-field: 0.5rem;
+      --radius-box: 0.5rem;
+
+      --size-selector: 0.25rem;
+      --size-field: 0.25rem;
+
+      --border: 1px;
+      --depth: 0;
+      --noise: 0;
+    }
+  </style>
+</head>
+
+<body>
+  <!-- Shared navbar: channel is optional; when present, shows the live channel badges -->
+  <div th:fragment="navbar(channel)" class="navbar bg-base-200 shadow flex justify-between">
+    <a class="btn btn-ghost text-xl font-bold" th:href="@{/}">LIVE_CHAT</a>
+
+    <div th:if="${channel != null}" class="flex items-center gap-4">
+      <span class="badge badge-success">ONLINE</span>
+      <span class="badge badge-outline" th:text="|CH: ${channel}|">CH: channel</span>
+    </div>
+  </div>
+</body>
+
+</html>

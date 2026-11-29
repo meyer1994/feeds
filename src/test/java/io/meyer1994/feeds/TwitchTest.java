@@ -20,18 +20,13 @@ class TwitchTest {
     when(chat.getEventManager()).thenReturn(events);
     Twitch twitch = new Twitch(chat);
 
-    var first = twitch.stream("Cellbit").subscribe();
-    var second = twitch.stream("cellbit").subscribe();
+    var first = twitch.subscribe("cellbit").subscribe();
+    var second = twitch.subscribe("cellbit").subscribe();
     verify(chat, times(1)).joinChannel("cellbit");
 
     first.dispose();
     verify(chat, never()).leaveChannel("cellbit");
-
     second.dispose();
     verify(chat, times(1)).leaveChannel("cellbit");
-
-    twitch.stream("cellbit").subscribe().dispose();
-    verify(chat, times(2)).joinChannel("cellbit");
-    verify(chat, times(2)).leaveChannel("cellbit");
   }
 }

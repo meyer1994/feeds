@@ -1,82 +1,18 @@
 <!doctype html>
 <html lang="en" data-theme="livechat" xmlns:th="http://www.thymeleaf.org">
 
-<head>
-  <meta charset="utf-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title th:text="${feed} ? |LIVE_CHAT // ${channel}| : 'LIVE_CHAT'">LIVE_CHAT</title>
-  <meta name="description"
-    th:content="${feed} ? |Live chat feed for ${channel}.| : 'Live chat streams for Twitch and Kick channels.'">
-
-  <link href="https://cdn.jsdelivr.net/npm/daisyui@5" rel="stylesheet" type="text/css">
-  <script src="https://cdn.jsdelivr.net/npm/@tailwindcss/browser@4"></script>
-  <style>
-    [data-theme="livechat"] {
-      color-scheme: dark;
-
-      --color-base-100: oklch(15% 0 0);
-      --color-base-200: oklch(20% 0 0);
-      --color-base-300: oklch(25% 0 0);
-      --color-base-content: oklch(92% 0 0);
-
-      --color-primary: oklch(75% 0.09 300);
-      --color-primary-content: oklch(20% 0 0);
-      --color-secondary: oklch(78% 0.09 150);
-      --color-secondary-content: oklch(15% 0 0);
-      --color-accent: oklch(80% 0.09 250);
-      --color-accent-content: oklch(15% 0 0);
-
-      --color-neutral: oklch(40% 0 0);
-      --color-neutral-content: oklch(92% 0 0);
-
-      --color-info: oklch(80% 0.07 250);
-      --color-info-content: oklch(15% 0 0);
-      --color-success: oklch(80% 0.08 145);
-      --color-success-content: oklch(20% 0 0);
-      --color-warning: oklch(82% 0.07 80);
-      --color-warning-content: oklch(15% 0 0);
-      --color-error: oklch(72% 0.09 25);
-      --color-error-content: oklch(20% 0 0);
-
-      --radius-selector: 0.25rem;
-      --radius-field: 0.5rem;
-      --radius-box: 0.5rem;
-
-      --size-selector: 0.25rem;
-      --size-field: 0.25rem;
-
-      --border: 1px;
-      --depth: 0;
-      --noise: 0;
-    }
-  </style>
-  <style>
-    #messages > :nth-last-child(n + 101) { display: none; }
-  </style>
-</head>
+<head th:replace="~{layout :: head('LIVE_CHAT', 'Live chat streams for Twitch and Kick channels.')}"></head>
 
 <body class="bg-base-100 flex flex-col gap-2 h-dvh overflow-hidden">
-  <!-- navbar -->
-  <div class="navbar bg-base-200 shadow flex justify-between">
-    <!-- left: logo -->
-    <a class="btn btn-ghost text-xl font-bold" href="/">LIVE_CHAT</a>
+  <div th:replace="~{layout :: navbar(null)}"></div>
 
-    <!-- right: channel info -->
-    <div th:if="${feed}" class="flex items-center gap-4">
-      <span class="badge badge-success">ONLINE</span>
-      <span class="badge badge-outline" th:text="|CH: ${channel}|">CH: channel</span>
-    </div>
-  </div>
-
-  <!-- main -->
   <main class="flex-1 min-h-0 w-full flex flex-col items-center">
-    <!-- Landing state -->
-    <section th:if="${!feed}" class="card bg-base-200 shadow my-auto">
+    <section class="card bg-base-200 shadow my-auto">
       <div class="card-body items-center text-center">
         <h1 class="card-title text-2xl">Choose a channel</h1>
 
         <p class="text-base-content/70">Type a channel login. Suggestions are optional.</p>
-        <form class="flex flex-col gap-3 w-full" method="get" th:action="@{/c}">
+        <form class="flex flex-col gap-3 w-full" method="get" th:action="@{/s}">
           <fieldset class="fieldset w-full text-left">
             <legend class="fieldset-legend">Channel</legend>
             <input class="input w-full" type="text" name="channel" list="channel-suggestions"
@@ -91,36 +27,7 @@
         </form>
       </div>
     </section>
-
-    <!-- Feed state -->
-    <section th:if="${feed}" class="card bg-base-200 shadow w-full lg:w-156 flex flex-col flex-1 min-h-0">
-      <div class="card-body flex flex-col gap-6 flex-1 min-h-0">
-        <!-- header -->
-        <div class="flex items-center justify-between gap-4">
-          <div>
-            <div class="text-xs text-base-content/50 uppercase tracking-wider">Realtime</div>
-            <h1 class="text-lg font-bold">LIVE_MESSAGES</h1>
-          </div>
-        </div>
-
-        <!-- messages: streamed by Thymeleaf as they arrive; newest first, last 100 shown -->
-        <div id="messages" class="flex flex-col-reverse justify-end gap-4 flex-1 overflow-y-auto [scrollbar-gutter:stable]">
-          <div th:each="m : ${messages}" th:title="${m.timestamp}" class="flex flex-col gap-1 w-full">
-            <div class="flex items-center gap-2 text-xs">
-              <span class="badge badge-xs font-bold"
-                th:classappend="${m.source.name() == 'TWITCH'} ? 'badge-primary' : 'badge-secondary'"
-                th:text="${m.source.label()}">source</span>
-              <time class="text-base-content/50" th:datetime="${m.timestamp}"
-                th:text="${#temporals.format(m.timestamp, 'HH:mm:ss')}">00:00:00</time>
-            </div>
-            <span class="font-semibold text-sm" th:text="|@${m.username}|"></span>
-            <p class="text-sm break-words" th:text="${m.text}">Message</p>
-          </div>
-        </div>
-      </div>
-    </section>
   </main>
-
 </body>
 
 </html>

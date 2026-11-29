@@ -6,11 +6,14 @@ A single-module Spring Boot 4 (WebFlux) app on Java 21 that streams live Twitch
 and Kick chat to the browser over SSE. See `README.md` for how it works.
 
 - `src/main/java/io/meyer1994/feeds/`: `App` (Twitch chat + Kick Pusher beans),
-  `Twitch` and `Kick` services, `SharedChannels` (ref-counted per-channel flux),
-  `Routes` (pages; `/c/{channel}` streams via Thymeleaf data-driven mode).
+  `Twitch` and `Kick` (each owns a channel -> sink map and exposes
+  `subscribe(channel)`),
+  `Routes` (pages + `/s/{channel}/events` SSE merging both services).
 - `src/main/java/io/meyer1994/feeds/models/`: `ChatMessage` (sealed),
   `ChatMessageTwitch`, `ChatMessageKick`, `Source` enum.
-- `src/main/resources/templates/index.html`: landing page and streamed feed.
+- `src/main/resources/templates/`: `layout.html` (shared head + navbar
+  fragments), `index.html` (channel input, `/`), `feed.html` (live feed,
+  `/s/{channel}`, plus the `chat-message` fragment sent over SSE).
 
 ## Commands
 
