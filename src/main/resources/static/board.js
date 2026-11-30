@@ -34,7 +34,12 @@ document.addEventListener("alpine:init", () => {
           for (const name of value.split(",")) this.add(key, name);
         }
         // wait for x-for to render the chat lists before connecting
-        this.$nextTick(() => this.update());
+        this.$nextTick(() => {
+          this.update();
+          // scroll-snap keeps the "add" card in view while columns are inserted before it;
+          // start at the first column instead
+          this.$refs.strip?.scrollTo({ left: 0 });
+        });
       },
 
       get query() {
@@ -53,7 +58,13 @@ document.addEventListener("alpine:init", () => {
       submit() {
         if (this.add(this.platform, this.channel)) {
           this.channel = "";
-          this.$nextTick(() => this.update());
+          this.$nextTick(() => {
+            this.update();
+            // show the new channel (the last column, just before the "add" card)
+            const strip = this.$refs.strip;
+            const added = strip?.children[this.columns.length]; // [0] is the x-for <template>
+            added?.scrollIntoView({ behavior: "smooth", inline: "start", block: "nearest" });
+          });
         }
       },
 

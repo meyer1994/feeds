@@ -1,16 +1,17 @@
 <!doctype html>
 <html lang="en" data-theme="livechat" xmlns:th="http://www.thymeleaf.org">
 
-<head th:replace="~{layout :: head('LIVE_CHAT', 'Live Twitch and Kick streams in a grid, with all chats merged into one.')}"></head>
+<head th:replace="~{layout :: head('LIVE_CHAT', 'Live Twitch and Kick streams in a row, with all chats merged into one.')}"></head>
 
 <body class="bg-base-100 flex flex-col gap-2 h-dvh overflow-hidden"
   th:x-data="|board({ max: ${max}, merged: true })|">
   <div th:replace="~{layout :: navbar}"></div>
 
-  <!-- top: players in a grid, then the "add" card -->
-  <section class="grid gap-2 px-2 grid-cols-[repeat(auto-fill,minmax(20rem,1fr))] max-h-[55dvh] overflow-y-auto shrink-0">
+  <!-- top: players in a row, then the "add" card; scrolls sideways, snapping player by player
+       (full width on phones, so a swipe moves exactly one player) -->
+  <section x-ref="strip" class="flex gap-2 px-2 overflow-x-auto snap-x snap-mandatory scroll-px-2 overscroll-x-contain shrink-0">
     <template x-for="column in columns" :key="column.id">
-      <div class="card bg-base-200 shadow">
+      <div class="card bg-base-200 shadow w-[calc(100vw-1rem)] sm:w-96 shrink-0 snap-start">
         <div class="card-body p-2 gap-2">
           <div class="flex items-center gap-2">
             <span class="badge badge-xs font-bold" x-text="column.label"
@@ -20,8 +21,8 @@
             <button type="button" class="btn btn-ghost btn-xs btn-square" aria-label="Remove channel"
               @click="remove(column.id)">✕</button>
           </div>
-          <!-- stream info (live, viewers, uptime, category, title), refreshed every minute -->
-          <div :data-info="column.id" class="min-h-5"></div>
+          <!-- stream info (live, viewers, uptime, category, title), refreshed every minute; fixed height keeps players aligned -->
+          <div :data-info="column.id" class="h-11 shrink-0 overflow-hidden"></div>
           <iframe class="w-full aspect-video rounded-box" :src="column.src"
             :title="`${column.label} player: ${column.name}`"
             allow="autoplay; fullscreen; picture-in-picture" allowfullscreen></iframe>
@@ -29,7 +30,8 @@
       </div>
     </template>
 
-    <div class="card bg-base-200/50 border border-dashed border-base-300" x-show="columns.length < max">
+    <div class="card bg-base-200/50 border border-dashed border-base-300 w-[calc(100vw-1rem)] sm:w-80 shrink-0 snap-start"
+      x-show="columns.length < max">
       <form th:replace="~{layout :: add-form}"></form>
     </div>
   </section>

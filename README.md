@@ -34,7 +34,9 @@ read anonymously, and Kick chat comes from Kick's public Pusher WebSocket.
 - `/` is a landing page with two layouts, which take the same query
   (`?twitch=xqc&kick=sxb`):
   - `/sidebyside`: one column per channel, its embedded player, then its own chat.
-  - `/merged`: players in a grid on top, every chat merged into one list below,
+  - Both scroll sideways with snapping; on phones each column/player is full
+    width, so a swipe moves exactly one.
+  - `/merged`: players in a row on top, every chat merged into one list below,
     each message tagged with its channel.
 - Both pages use one Alpine.js component (`static/board.js`). Channels are added
   and removed client-side, without reloading, and the URL is kept in sync, so

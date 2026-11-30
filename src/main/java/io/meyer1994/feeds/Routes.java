@@ -72,7 +72,7 @@ public class Routes {
     return board(model, "sidebyside");
   }
 
-  /** Players in a grid on top, every channel's chat merged into one list below. */
+  /** Players in a row on top, every channel's chat merged into one list below. */
   @GetMapping(path = "/merged", produces = MediaType.TEXT_HTML_VALUE)
   public String merged(Model model) {
     return board(model, "merged");

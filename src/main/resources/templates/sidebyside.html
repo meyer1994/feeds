@@ -6,10 +6,11 @@
 <body class="bg-base-100 flex flex-col gap-2 h-dvh overflow-hidden" th:x-data="|board({ max: ${max} })|">
   <div th:replace="~{layout :: navbar}"></div>
 
-  <!-- one column per channel, then the "add" card; scrolls sideways -->
-  <main class="flex-1 min-h-0 flex gap-2 px-2 pb-2 overflow-x-auto">
+  <!-- one column per channel, then the "add" card; scrolls sideways, snapping column by column
+       (full width on phones, so a swipe moves exactly one column) -->
+  <main x-ref="strip" class="flex-1 min-h-0 flex gap-2 px-2 pb-2 overflow-x-auto snap-x snap-mandatory scroll-px-2 overscroll-x-contain">
     <template x-for="column in columns" :key="column.id">
-      <section class="card bg-base-200 shadow flex flex-col min-h-0 w-96 shrink-0">
+      <section class="card bg-base-200 shadow flex flex-col min-h-0 w-[calc(100vw-1rem)] sm:w-96 shrink-0 snap-start">
         <div class="card-body p-3 gap-3 flex flex-col flex-1 min-h-0">
           <div class="flex items-center gap-2">
             <span class="badge badge-xs font-bold" x-text="column.label"
@@ -19,8 +20,8 @@
             <button type="button" class="btn btn-ghost btn-xs btn-square" aria-label="Remove channel"
               @click="remove(column.id)">✕</button>
           </div>
-          <!-- stream info (live, viewers, uptime, category, title), refreshed every minute -->
-          <div :data-info="column.id" class="min-h-5"></div>
+          <!-- stream info (live, viewers, uptime, category, title), refreshed every minute; fixed height keeps players aligned -->
+          <div :data-info="column.id" class="h-11 shrink-0 overflow-hidden"></div>
           <iframe class="w-full aspect-video rounded-box shrink-0" :src="column.src"
             :title="`${column.label} player: ${column.name}`"
             allow="autoplay; fullscreen; picture-in-picture" allowfullscreen></iframe>
@@ -31,7 +32,7 @@
       </section>
     </template>
 
-    <section class="card bg-base-200/50 border border-dashed border-base-300 w-80 shrink-0 self-start"
+    <section class="card bg-base-200/50 border border-dashed border-base-300 w-[calc(100vw-1rem)] sm:w-80 shrink-0 self-start snap-start"
       x-show="columns.length < max">
       <form th:replace="~{layout :: add-form}"></form>
     </section>

@@ -18,29 +18,31 @@
     [data-theme="livechat"] {
       color-scheme: dark;
 
-      --color-base-100: oklch(15% 0 0);
-      --color-base-200: oklch(20% 0 0);
-      --color-base-300: oklch(25% 0 0);
-      --color-base-content: oklch(92% 0 0);
+      /* near-black surfaces with a faint cool tint */
+      --color-base-100: oklch(11% 0.008 280);
+      --color-base-200: oklch(15% 0.01 280);
+      --color-base-300: oklch(21% 0.012 280);
+      --color-base-content: oklch(93% 0.01 280);
 
-      --color-primary: oklch(75% 0.09 300);
-      --color-primary-content: oklch(20% 0 0);
-      --color-secondary: oklch(78% 0.09 150);
-      --color-secondary-content: oklch(15% 0 0);
-      --color-accent: oklch(80% 0.09 250);
-      --color-accent-content: oklch(15% 0 0);
+      /* pastels: high lightness, low chroma, dark text on top */
+      --color-primary: oklch(82% 0.1 300);   /* lavender: Twitch */
+      --color-primary-content: oklch(18% 0.03 300);
+      --color-secondary: oklch(86% 0.11 150); /* mint: Kick */
+      --color-secondary-content: oklch(18% 0.03 150);
+      --color-accent: oklch(85% 0.09 230);    /* sky */
+      --color-accent-content: oklch(18% 0.03 230);
 
-      --color-neutral: oklch(40% 0 0);
-      --color-neutral-content: oklch(92% 0 0);
+      --color-neutral: oklch(30% 0.015 280);
+      --color-neutral-content: oklch(90% 0.01 280);
 
-      --color-info: oklch(80% 0.07 250);
-      --color-info-content: oklch(15% 0 0);
-      --color-success: oklch(80% 0.08 145);
-      --color-success-content: oklch(20% 0 0);
-      --color-warning: oklch(82% 0.07 80);
-      --color-warning-content: oklch(15% 0 0);
-      --color-error: oklch(72% 0.09 25);
-      --color-error-content: oklch(20% 0 0);
+      --color-info: oklch(85% 0.08 240);      /* baby blue */
+      --color-info-content: oklch(18% 0.03 240);
+      --color-success: oklch(87% 0.09 160);   /* pistachio */
+      --color-success-content: oklch(18% 0.03 160);
+      --color-warning: oklch(89% 0.09 85);    /* butter */
+      --color-warning-content: oklch(20% 0.03 85);
+      --color-error: oklch(80% 0.1 15);       /* salmon pink */
+      --color-error-content: oklch(18% 0.03 15);
 
       --radius-selector: 0.25rem;
       --radius-field: 0.5rem;
@@ -114,13 +116,13 @@
       <div class="flex flex-wrap items-center gap-1 min-w-0">
         <span class="badge badge-sm badge-outline font-semibold"
           th:classappend="${primary} ? 'badge-primary' : 'badge-secondary'"
-          th:style="${m.color} ? |color: ${m.color}; border-color: ${m.color}|"
+          th:style="${m.color} ? |--user: color-mix(in oklch, ${m.color} 55%, white); color: var(--user); border-color: var(--user)|"
           th:title="${userId} ? |${userId} · ${channelId}| : ${channelId}"
           th:text="${username}">twitch:user</span>
         <!--/* the user's chat badges: broadcaster, moderator, vip, subscriber, ... */-->
-        <span th:each="b : ${m.badges}" class="badge badge-sm"
+        <span th:each="b : ${m.badges}" class="badge badge-sm max-w-36" th:title="${b}"
           th:classappend="${b == 'broadcaster'} ? 'badge-error' : (${b == 'moderator'} ? 'badge-success' : (${b == 'vip'} ? 'badge-accent' : (${b == 'subscriber' or b == 'founder'} ? 'badge-info' : 'badge-neutral')))"
-          th:text="${b}">subscriber</span>
+          ><span class="truncate" th:text="${b}">subscriber</span></span>
       </div>
       <time class="badge badge-sm badge-ghost font-mono shrink-0" th:datetime="${m.timestamp}"
         th:text="${time}">00:00:00</time>
@@ -128,20 +130,24 @@
     <p class="text-sm break-words" th:text="${m.text}">Message</p>
   </div>
 
-  <!-- A channel's stream info, rendered by Routes every minute and shown under its player header -->
-  <div th:fragment="stream-info" class="flex flex-wrap items-center gap-1 text-xs">
-    <th:block th:if="${info.live}">
-      <span class="badge badge-sm badge-error font-bold">LIVE</span>
-      <span class="badge badge-sm badge-ghost" th:title="'viewers'"
-        th:text="|👁 ${#numbers.formatInteger(info.viewers, 1, 'COMMA')}|">👁 0</span>
-      <span class="badge badge-sm badge-ghost" th:title="'uptime'" th:text="|⏱ ${info.uptime}|">⏱ 0h 00m</span>
-      <span class="badge badge-sm badge-outline" th:if="${info.category}" th:text="${info.category}">category</span>
-    </th:block>
-    <span th:unless="${info.live}" class="badge badge-sm badge-neutral">OFFLINE</span>
-    <span class="badge badge-sm badge-ghost" th:if="${info.followers}"
-      th:text="|${#numbers.formatInteger(info.followers, 1, 'COMMA')} followers|">0 followers</span>
-    <p class="w-full truncate text-base-content/70" th:if="${info.title}" th:title="${info.title}"
-      th:text="${info.title}">title</p>
+  <!-- A channel's stream info, rendered by Routes every minute and shown under its player header.
+       Always two single-line rows (badges, title), so every player starts at the same height. -->
+  <div th:fragment="stream-info" class="flex flex-col gap-1 text-xs">
+    <div class="flex flex-nowrap items-center gap-1 overflow-hidden">
+      <th:block th:if="${info.live}">
+        <span class="badge badge-sm badge-error font-bold shrink-0">LIVE</span>
+        <span class="badge badge-sm badge-ghost shrink-0" title="viewers"
+          th:text="|👁 ${#numbers.formatInteger(info.viewers, 1, 'COMMA')}|">👁 0</span>
+        <span class="badge badge-sm badge-ghost shrink-0" title="uptime" th:text="|⏱ ${info.uptime}|">⏱ 0h 00m</span>
+      </th:block>
+      <span th:unless="${info.live}" class="badge badge-sm badge-neutral shrink-0">OFFLINE</span>
+      <span class="badge badge-sm badge-ghost shrink-0" th:if="${info.followers}" title="followers"
+        th:text="|♥ ${#numbers.formatInteger(info.followers, 1, 'COMMA')}|">♥ 0</span>
+    </div>
+    <p class="truncate leading-5 text-base-content/70" th:title="${info.title}">
+      <span class="font-semibold text-accent" th:if="${info.live and info.category != null}"
+        th:text="|${info.category} · |">category · </span><span th:text="${info.title ?: ' '}">title</span>
+    </p>
   </div>
 </body>
 
