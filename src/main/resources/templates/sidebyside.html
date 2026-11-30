@@ -1,0 +1,42 @@
+<!doctype html>
+<html lang="en" data-theme="livechat" xmlns:th="http://www.thymeleaf.org">
+
+<head th:replace="~{layout :: head('LIVE_CHAT', 'Live Twitch and Kick streams side by side, each with its own chat.')}"></head>
+
+<body class="bg-base-100 flex flex-col gap-2 h-dvh overflow-hidden" th:x-data="|board({ max: ${max} })|">
+  <!-- each column already says which channel it is -->
+  <style>[data-channel-tag] { display: none; }</style>
+
+  <div th:replace="~{layout :: navbar}"></div>
+
+  <!-- one column per channel, then the "add" card; scrolls sideways -->
+  <main class="flex-1 min-h-0 flex gap-2 px-2 pb-2 overflow-x-auto">
+    <template x-for="column in columns" :key="column.id">
+      <section class="card bg-base-200 shadow flex flex-col min-h-0 w-96 shrink-0">
+        <div class="card-body p-3 gap-3 flex flex-col flex-1 min-h-0">
+          <div class="flex items-center gap-2">
+            <span class="badge badge-xs font-bold" x-text="column.label"
+              :class="column.source === 'twitch' ? 'badge-primary' : 'badge-secondary'"></span>
+            <h2 class="flex-1 min-w-0"><span class="badge badge-sm badge-soft font-mono max-w-full truncate" x-text="column.id"
+              :class="column.source === 'twitch' ? 'badge-primary' : 'badge-secondary'"></span></h2>
+            <button type="button" class="btn btn-ghost btn-xs btn-square" aria-label="Remove channel"
+              @click="remove(column.id)">✕</button>
+          </div>
+          <iframe class="w-full aspect-video rounded-box shrink-0" :src="column.src"
+            :title="`${column.label} player: ${column.name}`"
+            allow="autoplay; fullscreen; picture-in-picture" allowfullscreen></iframe>
+          <!-- newest first, last 100 shown; filled from the SSE stream -->
+          <div :data-chat="column.id"
+            class="flex flex-col gap-4 flex-1 min-h-0 overflow-y-auto overscroll-contain [scrollbar-gutter:stable]"></div>
+        </div>
+      </section>
+    </template>
+
+    <section class="card bg-base-200/50 border border-dashed border-base-300 w-80 shrink-0 self-start"
+      x-show="columns.length < max">
+      <form th:replace="~{layout :: add-form}"></form>
+    </section>
+  </main>
+</body>
+
+</html>

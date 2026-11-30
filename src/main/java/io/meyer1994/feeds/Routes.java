@@ -2,6 +2,8 @@ package io.meyer1994.feeds;
 
 import io.meyer1994.feeds.models.Channel;
 import io.meyer1994.feeds.models.ChatMessage;
+import io.meyer1994.feeds.models.ChatMessageKick;
+import io.meyer1994.feeds.models.ChatMessageTwitch;
 import io.meyer1994.feeds.models.Source;
 import java.time.ZoneId;
 import java.time.format.DateTimeFormatter;
@@ -51,16 +53,33 @@ public class Routes {
     this.kickSuggestions = new TreeSet<>(kickChannels);
   }
 
-  /**
-   * The board. Columns live in the query string (e.g. {@code /?twitch=xqc&kick=sxb}) and are built
-   * and edited client-side; the page then streams their chat from {@link #events}.
-   */
+  /** Landing page: pick a layout; any {@code ?twitch=..&kick=..} channels are passed along. */
   @GetMapping(path = "/", produces = MediaType.TEXT_HTML_VALUE)
-  public String index(Model model) {
+  public String index() {
+    return "index";
+  }
+
+  /** One column per channel: its player, then its own chat. */
+  @GetMapping(path = "/sidebyside", produces = MediaType.TEXT_HTML_VALUE)
+  public String sidebyside(Model model) {
+    return board(model, "sidebyside");
+  }
+
+  /** Players in a grid on top, every channel's chat merged into one list below. */
+  @GetMapping(path = "/merged", produces = MediaType.TEXT_HTML_VALUE)
+  public String merged(Model model) {
+    return board(model, "merged");
+  }
+
+  /**
+   * Both layouts are built client-side from the query string (e.g. {@code ?twitch=xqc&kick=sxb})
+   * and stream their chat from {@link #events}.
+   */
+  private String board(Model model, String view) {
     model.addAttribute("max", MAX_CHANNELS);
     model.addAttribute("twitchSuggestions", twitchSuggestions);
     model.addAttribute("kickSuggestions", kickSuggestions);
-    return "index";
+    return view;
   }
 
   /**
@@ -98,8 +117,26 @@ public class Routes {
     Context context = new Context(Locale.ROOT);
     context.setVariable("m", message);
     context.setVariable("time", TIME.format(message.timestamp()));
-    String html = templates.process("index", Set.of("chat-message"), context).strip();
+    context.setVariable("channelId", channel.id());
+    context.setVariable("userId", userId(message));
+    context.setVariable("username", prefix(message) + message.username());
+    String html = templates.process("layout", Set.of("chat-message"), context).strip();
     return ServerSentEvent.builder(html).event(channel.id()).id(message.id()).build();
+  }
+
+  /** Prefixed user id, e.g. {@code twitch:12826} or {@code kick:4781}; null if unknown. */
+  private static String userId(ChatMessage message) {
+    String id =
+        switch (message) {
+          case ChatMessageTwitch m -> m.userId();
+          case ChatMessageKick m -> String.valueOf(m.userId());
+        };
+    return id == null ? null : prefix(message) + id;
+  }
+
+  /** {@code twitch:} or {@code kick:}, matching the message and channel id prefixes. */
+  private static String prefix(ChatMessage message) {
+    return message.source().name().toLowerCase(Locale.ROOT) + ":";
   }
 
   private static String normalize(String channel) {

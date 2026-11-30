@@ -9,12 +9,14 @@ and Kick chat to the browser over SSE. See `README.md` for how it works.
   `Twitch` and `Kick` (each owns a channel -> sink map and exposes
   `subscribe(channel)`),
   `ChatStore` (saves each message to Postgres via R2DBC,
-  non-blocking), `Routes` (board at `/` + `/events` SSE merging all columns).
+  non-blocking), `Routes` (landing `/`, `/sidebyside`, `/merged`, and `/events` SSE merging all channels).
 - `src/main/java/io/meyer1994/feeds/models/`: `ChatMessage` (sealed),
   `ChatMessageTwitch`, `ChatMessageKick`, `Source` enum.
-- `src/main/resources/templates/`: `layout.html` (shared head + navbar
-  fragments), `index.html` (the board at `/`, plus the `chat-message` fragment sent
-  over SSE).
+- `src/main/resources/templates/`: `layout.html` (shared head, navbar, add form
+  and the `chat-message` fragment sent over SSE), `index.html` (landing),
+  `sidebyside.html`, `merged.html`.
+- `src/main/resources/static/board.js`: the Alpine.js `board` component both
+  layouts use (channels in the URL, one `EventSource`).
 
 ## Commands
 

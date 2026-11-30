@@ -11,8 +11,8 @@ mvn spring-boot:run
 docker compose up --build
 ```
 
-Open `http://localhost:8080/`, then add columns, or go straight to a board
-such as `http://localhost:8080/?twitch=xqc&kick=sxb` (up to 8 columns, in
+Open `http://localhost:8080/` and pick a layout, or go straight to one, such as
+`http://localhost:8080/merged?twitch=xqc&kick=sxb` (up to 8 channels, in
 query order). No credentials are needed: Twitch chat is
 read anonymously, and Kick chat comes from Kick's public Pusher WebSocket.
 
@@ -25,13 +25,17 @@ read anonymously, and Kick chat comes from Kick's public Pusher WebSocket.
   app leaves or unsubscribes.
 - Messages are `ChatMessageTwitch` / `ChatMessageKick`, which implement the
   sealed `models.ChatMessage`, with `models.Source` as the platform enum.
-- `/` is a board: one column per channel, each with the platform's embedded
-  player and that channel's chat. Columns are added and removed client-side,
-  without reloading, and the URL (`?twitch=xqc&kick=sxb`) is kept in sync, so
-  boards can be bookmarked.
-- `/events` merges the subscriptions for every column into one SSE stream. Each
-  event is named after its column (`twitch:xqc`), and a small `EventSource`
-  script routes it to the right list. When the columns change, the page
+- `/` is a landing page with two layouts, which take the same query
+  (`?twitch=xqc&kick=sxb`):
+  - `/sidebyside`: one column per channel, its embedded player, then its own chat.
+  - `/merged`: players in a grid on top, every chat merged into one list below,
+    each message tagged with its channel.
+- Both pages use one Alpine.js component (`static/board.js`). Channels are added
+  and removed client-side, without reloading, and the URL is kept in sync, so
+  boards can be bookmarked and switched between layouts.
+- `/events` merges the subscriptions for every channel into one SSE stream. Each
+  event is named after its channel (`twitch:xqc`), and the component routes it
+  to that channel's list, or to the shared one on `/merged`. When the columns change, the page
   reconnects, and each channel's last-100 replay refills its list.
 
 ## Storage
@@ -57,7 +61,7 @@ to Jaeger (UI at http://localhost:16686). Configure it with `OTEL_*` env vars
 `mvn spring-boot:run` starts with it attached (exporting to `localhost:4318`).
 
 Per-flow spans come from config, not code:
-(`otel.instrumentation.methods.include` in `application.properties`) wraps `Twitch`/`Kick` `subscribe` and
-`onMessage` and `ChatStore.insert` in spans; for methods returning `Mono`/`Flux`
+(`otel.instrumentation.methods.include` in `application.properties`) wraps every method of `App`, `Routes`,
+`Twitch`, `Kick` and `ChatStore` in spans (data records are left out); for methods returning `Mono`/`Flux`
 the span lasts until the flow completes. Each chat message is one trace:
-`*.onMessage > ChatStore.insert > INSERT`.
+`*.onMessage > ChatStore.save > ChatStore.insert > INSERT`.

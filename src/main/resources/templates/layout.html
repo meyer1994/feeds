@@ -10,6 +10,10 @@
 
   <link href="https://cdn.jsdelivr.net/npm/daisyui@5" rel="stylesheet" type="text/css">
   <script src="https://cdn.jsdelivr.net/npm/@tailwindcss/browser@4"></script>
+  <!-- board.js registers its Alpine component on alpine:init, so it loads before Alpine -->
+  <script th:src="@{/board.js}"></script>
+  <script defer src="https://cdn.jsdelivr.net/npm/alpinejs@3.15.0/dist/cdn.min.js"></script>
+  <style>[x-cloak] { display: none !important; }</style>
   <style>
     [data-theme="livechat"] {
       color-scheme: dark;
@@ -49,18 +53,72 @@
       --depth: 0;
       --noise: 0;
     }
+
+    /* highlight the selected platform; plain CSS because daisyUI's .btn would override utilities */
+    .platform-twitch:has(:checked) { background: var(--color-primary); color: var(--color-primary-content); }
+    .platform-kick:has(:checked) { background: var(--color-secondary); color: var(--color-secondary-content); }
+    .join-item:has(:focus-visible) { outline: 2px solid currentColor; outline-offset: 2px; }
   </style>
 </head>
 
 <body>
-  <!-- Shared navbar; the page script shows #navbar-status and sets #navbar-label -->
+  <!-- Shared navbar; reads `columns` from the page's Alpine component -->
   <div th:fragment="navbar" class="navbar bg-base-200 shadow flex justify-between">
     <a class="btn btn-ghost text-xl font-bold" th:href="@{/}">LIVE_CHAT</a>
 
-    <div id="navbar-status" class="flex items-center gap-4" hidden>
+    <div class="flex items-center gap-4" x-show="columns.length" x-cloak>
       <span class="badge badge-success">ONLINE</span>
-      <span id="navbar-label" class="badge badge-outline"></span>
+      <span class="badge badge-outline"
+        x-text="`${columns.length} ${columns.length === 1 ? 'CHANNEL' : 'CHANNELS'}`"></span>
     </div>
+  </div>
+
+  <!-- Shared "add channel" form, bound to the page's board component -->
+  <form th:fragment="add-form" class="card-body p-4 gap-3" @submit.prevent="submit()">
+    <h2 class="card-title text-base">Add channel</h2>
+    <p class="text-xs text-base-content/60" x-text="`${columns.length} of ${max} channels`"></p>
+
+    <div class="join w-full" role="radiogroup" aria-label="Platform">
+      <label class="join-item btn flex-1 gap-2 platform-twitch">
+        <input class="sr-only" type="radio" name="platform" value="twitch" x-model="platform">
+        <svg class="size-4" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
+          <path d="M11.571 4.714h1.715v5.143H11.57zm4.715 0H18v5.143h-1.714zM6 0L1.714 4.286v15.428h5.143V24l4.286-4.286h3.428L22.286 12V0zm14.571 11.143l-3.428 3.428h-3.429l-3 3v-3H6.857V1.714h13.714Z" />
+        </svg>
+        Twitch
+      </label>
+      <label class="join-item btn flex-1 gap-2 platform-kick">
+        <input class="sr-only" type="radio" name="platform" value="kick" x-model="platform">
+        <svg class="size-4" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
+          <path d="M1.333 0h8v5.333H12V2.667h2.667V0h8v8H20v2.667h-2.667v2.666H20V16h2.667v8h-8v-2.667H12v-2.666H9.333V24h-8Z" />
+        </svg>
+        Kick
+      </label>
+    </div>
+    <input class="input w-full" type="text" name="channel" list="channel-suggestions" x-model="channel"
+      x-init="columns.length || $nextTick(() => $el.focus())"
+      placeholder="channel, e.g. xqc" required autocomplete="off" spellcheck="false"
+      pattern="\s*[A-Za-z0-9_\-]{1,50}\s*" title="Letters, numbers, _ and - only">
+    <datalist id="channel-suggestions">
+      <option th:each="s : ${twitchSuggestions}" th:value="${s}" label="Twitch"></option>
+      <option th:each="s : ${kickSuggestions}" th:value="${s}" label="Kick"></option>
+    </datalist>
+
+    <button class="btn btn-primary" type="submit">ADD</button>
+  </form>
+
+  <!-- One chat message, rendered by Routes for each SSE event. The channel tag is shown on /merged only. -->
+  <div th:fragment="chat-message" th:with="primary=${m.source.name() == 'TWITCH'}" th:title="${m.timestamp}" class="flex flex-col gap-1 w-full shrink-0">
+    <div class="flex items-center gap-2 text-xs">
+      <span data-channel-tag class="badge badge-sm badge-soft font-mono"
+        th:classappend="${primary} ? 'badge-primary' : 'badge-secondary'"
+        th:text="${channelId}">twitch:channel</span>
+      <span class="badge badge-sm badge-outline font-semibold"
+        th:classappend="${primary} ? 'badge-primary' : 'badge-secondary'"
+        th:text="${username}">twitch:user</span>
+      <span class="badge badge-sm badge-ghost font-mono" th:if="${userId}" th:text="${userId}">twitch:0</span>
+      <time class="text-base-content/50" th:datetime="${m.timestamp}" th:text="${time}">00:00:00</time>
+    </div>
+    <p class="text-sm break-words" th:text="${m.text}">Message</p>
   </div>
 </body>
 
