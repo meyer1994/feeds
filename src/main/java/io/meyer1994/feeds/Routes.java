@@ -145,7 +145,7 @@ public class Routes {
   private ServerSentEvent<String> toEvent(StreamInfo info) {
     Context context = new Context(Locale.ROOT);
     context.setVariable("info", info);
-    String html = templates.process("layout", Set.of("stream-info"), context).strip();
+    String html = render("stream-info", context);
     return ServerSentEvent.builder(html).event("info:" + info.getChannel().getId()).build();
   }
 
@@ -163,8 +163,24 @@ public class Routes {
     context.setVariable("channelId", channel.getId());
     context.setVariable("userId", userId(message));
     context.setVariable("username", prefix(message) + message.getUsername());
-    String html = templates.process("layout", Set.of("chat-message"), context).strip();
+    String html = render("chat-message", context);
     return ServerSentEvent.builder(html).event(channel.getId()).id(message.getId()).build();
+  }
+
+  /**
+   * Renders a {@code layout.html} fragment. Events are rendered on whatever thread produced them,
+   * such as the JDK HTTP client's common ForkJoinPool, whose threads can't see BOOT-INF/classes in
+   * the packaged jar, so Thymeleaf wouldn't find the templates. Use the app's class loader.
+   */
+  private String render(String fragment, Context context) {
+    Thread thread = Thread.currentThread();
+    ClassLoader previous = thread.getContextClassLoader();
+    thread.setContextClassLoader(Routes.class.getClassLoader());
+    try {
+      return templates.process("layout", Set.of(fragment), context).strip();
+    } finally {
+      thread.setContextClassLoader(previous);
+    }
   }
 
   /** Prefixed user id, e.g. {@code twitch:12826} or {@code kick:4781}; null if unknown. */

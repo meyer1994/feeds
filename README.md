@@ -26,7 +26,9 @@ read anonymously, and Kick chat comes from Kick's public Pusher WebSocket.
 - Messages are `ChatMessageTwitch` / `ChatMessageKick` (Lombok `@Value` +
   `@Builder`), which implement the sealed `models.ChatMessage`, with
   `models.Source` as the platform enum. Each carries the user's name color and
-  chat badges (broadcaster, moderator, vip, subscriber, ...).
+  chat badges (broadcaster, moderator, vip, subscriber, ...), and its text split
+  into text and native emote parts (`Emotes`: Kick's `[emote:id:name]` markers,
+  Twitch's `emotes` tag), rendered as images.
 - Stream info (live, viewers, uptime, category, title, followers) is polled every
   60 s per channel, with no account: Kick's public `api/v2/channels/{slug}`, and
   Twitch's public web GraphQL API (the one twitch.tv uses; undocumented, so it

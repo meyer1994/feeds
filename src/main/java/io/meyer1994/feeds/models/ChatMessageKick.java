@@ -18,6 +18,7 @@ public class ChatMessageKick implements ChatMessage {
   Instant timestamp;
   String color;
   List<String> badges;
+  List<Part> parts;
 
   @Override
   public Source getSource() {

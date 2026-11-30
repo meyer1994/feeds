@@ -127,7 +127,10 @@
       <time class="badge badge-sm badge-ghost font-mono shrink-0" th:datetime="${m.timestamp}"
         th:text="${time}">00:00:00</time>
     </div>
-    <p class="text-sm break-words" th:text="${m.text}">Message</p>
+    <!--/* text and emote images; text stays escaped */-->
+    <p class="text-sm break-words"><th:block th:each="p : ${m.parts}"><img th:if="${p.emote}"
+          class="inline-block h-7 w-auto align-middle mx-0.5" loading="lazy" th:src="${p.emoteUrl}"
+          th:alt="${p.text}" th:title="${p.text}"><th:block th:unless="${p.emote}" th:text="${p.text}"></th:block></th:block></p>
   </div>
 
   <!-- A channel's stream info, rendered by Routes every minute and shown under its player header.

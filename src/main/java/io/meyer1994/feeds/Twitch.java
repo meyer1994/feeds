@@ -98,6 +98,10 @@ public class Twitch {
                         .filter(c -> !c.isBlank())
                         .orElse(null))
                 .badges(List.copyOf(event.getMessageEvent().getBadges().keySet()))
+                .parts(
+                    Emotes.twitch(
+                        event.getMessage(),
+                        event.getMessageEvent().getTagValue("emotes").orElse(null)))
                 .build()));
   }
 

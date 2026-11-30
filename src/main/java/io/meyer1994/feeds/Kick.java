@@ -120,6 +120,7 @@ public class Kick {
                   .userId(sender.getId())
                   .username(sender.getUsername())
                   .text(message.getContent())
+                  .parts(Emotes.kick(message.getContent()))
                   .timestamp(timestamp(message.getCreatedAt()))
                   .color(identity == null ? null : identity.getColor())
                   .badges(
