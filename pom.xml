@@ -19,7 +19,7 @@
 
   <properties>
     <java.version>21</java.version>
-    <twitch4j.version>1.26.0</twitch4j.version>
+    <twitch4j.version>1.27.0</twitch4j.version>
     <otel.agent.version>2.34.0</otel.agent.version>
     <otel.agent.path>${project.build.directory}/opentelemetry-javaagent.jar</otel.agent.path>
   </properties>
