@@ -1,13 +1,25 @@
 package io.meyer1994.feeds.models;
 
 import java.time.Instant;
+import java.util.List;
+import lombok.Builder;
+import lombok.Value;
 
-/** A Twitch chat message. {@code id} is prefixed with the platform, e.g. {@code twitch:abc123}. */
-public record ChatMessageTwitch(
-    String channel, String id, String userId, String username, String text, Instant timestamp)
-    implements ChatMessage {
+/** A Twitch chat message. */
+@Value
+@Builder
+public class ChatMessageTwitch implements ChatMessage {
+  String channel;
+  String id;
+  String userId;
+  String username;
+  String text;
+  Instant timestamp;
+  String color;
+  List<String> badges;
+
   @Override
-  public Source source() {
+  public Source getSource() {
     return Source.TWITCH;
   }
 }

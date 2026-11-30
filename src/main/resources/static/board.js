@@ -84,6 +84,10 @@ document.addEventListener("alpine:init", () => {
         events = new EventSource(`/events?${query}`);
         const limit = merged ? 200 : 100;
         for (const { id } of this.columns) {
+          // stream info: replaces the channel's info line(s)
+          events.addEventListener(`info:${id}`, (e) => {
+            this.$root.querySelectorAll(`[data-info="${id}"]`).forEach((el) => (el.innerHTML = e.data));
+          });
           events.addEventListener(id, (e) => {
             const list = this.chatFor(id);
             if (!list) return;

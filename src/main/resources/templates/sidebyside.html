@@ -4,9 +4,6 @@
 <head th:replace="~{layout :: head('LIVE_CHAT', 'Live Twitch and Kick streams side by side, each with its own chat.')}"></head>
 
 <body class="bg-base-100 flex flex-col gap-2 h-dvh overflow-hidden" th:x-data="|board({ max: ${max} })|">
-  <!-- each column already says which channel it is -->
-  <style>[data-channel-tag] { display: none; }</style>
-
   <div th:replace="~{layout :: navbar}"></div>
 
   <!-- one column per channel, then the "add" card; scrolls sideways -->
@@ -22,6 +19,8 @@
             <button type="button" class="btn btn-ghost btn-xs btn-square" aria-label="Remove channel"
               @click="remove(column.id)">✕</button>
           </div>
+          <!-- stream info (live, viewers, uptime, category, title), refreshed every minute -->
+          <div :data-info="column.id" class="min-h-5"></div>
           <iframe class="w-full aspect-video rounded-box shrink-0" :src="column.src"
             :title="`${column.label} player: ${column.name}`"
             allow="autoplay; fullscreen; picture-in-picture" allowfullscreen></iframe>

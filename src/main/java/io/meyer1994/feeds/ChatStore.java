@@ -37,23 +37,24 @@ public class ChatStore {
     insert(message)
         .subscribe(
             null,
-            error -> LOG.warn("Could not save {} message: {}", message.source(), error.toString()));
+            error ->
+                LOG.warn("Could not save {} message: {}", message.getSource(), error.toString()));
     return message;
   }
 
   Mono<Long> insert(ChatMessage message) {
-    if (message.id() == null) {
+    if (message.getId() == null) {
       return Mono.empty(); // nothing to de-duplicate on
     }
 
     DatabaseClient.GenericExecuteSpec spec =
         db.sql(INSERT)
-            .bind("source", message.source().name())
-            .bind("channel", message.channel())
-            .bind("messageId", message.id())
-            .bind("username", message.username())
-            .bind("text", message.text())
-            .bind("sentAt", OffsetDateTime.ofInstant(message.timestamp(), ZoneOffset.UTC));
+            .bind("source", message.getSource().name())
+            .bind("channel", message.getChannel())
+            .bind("messageId", message.getId())
+            .bind("username", message.getUsername())
+            .bind("text", message.getText())
+            .bind("sentAt", OffsetDateTime.ofInstant(message.getTimestamp(), ZoneOffset.UTC));
 
     String userId = userId(message);
     spec = userId == null ? spec.bindNull("userId", String.class) : spec.bind("userId", userId);
@@ -63,8 +64,8 @@ public class ChatStore {
 
   private static String userId(ChatMessage message) {
     return switch (message) {
-      case ChatMessageTwitch m -> m.userId();
-      case ChatMessageKick m -> String.valueOf(m.userId());
+      case ChatMessageTwitch m -> m.getUserId();
+      case ChatMessageKick m -> String.valueOf(m.getUserId());
     };
   }
 }

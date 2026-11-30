@@ -20,6 +20,8 @@
             <button type="button" class="btn btn-ghost btn-xs btn-square" aria-label="Remove channel"
               @click="remove(column.id)">✕</button>
           </div>
+          <!-- stream info (live, viewers, uptime, category, title), refreshed every minute -->
+          <div :data-info="column.id" class="min-h-5"></div>
           <iframe class="w-full aspect-video rounded-box" :src="column.src"
             :title="`${column.label} player: ${column.name}`"
             allow="autoplay; fullscreen; picture-in-picture" allowfullscreen></iframe>

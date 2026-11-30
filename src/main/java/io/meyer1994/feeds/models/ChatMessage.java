@@ -1,18 +1,26 @@
 package io.meyer1994.feeds.models;
 
 import java.time.Instant;
+import java.util.List;
 
 /** A chat message from any platform. The UI only depends on this type. */
 public sealed interface ChatMessage permits ChatMessageTwitch, ChatMessageKick {
-  Source source();
+  Source getSource();
 
-  String channel();
+  String getChannel();
 
-  String id();
+  /** Prefixed with the platform, e.g. {@code twitch:abc123}; null when the platform sent none. */
+  String getId();
 
-  String username();
+  String getUsername();
 
-  String text();
+  String getText();
 
-  Instant timestamp();
+  Instant getTimestamp();
+
+  /** Name color as {@code #rrggbb}, or null when the user has none. */
+  String getColor();
+
+  /** Badge names, e.g. {@code broadcaster}, {@code moderator}, {@code subscriber}. */
+  List<String> getBadges();
 }

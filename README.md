@@ -23,8 +23,14 @@ read anonymously, and Kick chat comes from Kick's public Pusher WebSocket.
   a flux. The first subscriber joins the Twitch channel or subscribes to the
   Kick chatroom. When the last subscriber leaves, the entry is removed and the
   app leaves or unsubscribes.
-- Messages are `ChatMessageTwitch` / `ChatMessageKick`, which implement the
-  sealed `models.ChatMessage`, with `models.Source` as the platform enum.
+- Messages are `ChatMessageTwitch` / `ChatMessageKick` (Lombok `@Value` +
+  `@Builder`), which implement the sealed `models.ChatMessage`, with
+  `models.Source` as the platform enum. Each carries the user's name color and
+  chat badges (broadcaster, moderator, vip, subscriber, ...).
+- Stream info (live, viewers, uptime, category, title, followers) is polled every
+  60 s per channel, with no account: Kick's public `api/v2/channels/{slug}`, and
+  Twitch's public web GraphQL API (the one twitch.tv uses; undocumented, so it
+  may change). It is sent on the same SSE stream as `info:<channel id>`.
 - `/` is a landing page with two layouts, which take the same query
   (`?twitch=xqc&kick=sxb`):
   - `/sidebyside`: one column per channel, its embedded player, then its own chat.
